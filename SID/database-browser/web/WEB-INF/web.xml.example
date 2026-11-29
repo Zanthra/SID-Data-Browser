@@ -13,36 +13,81 @@
    	
    	<display-name>SID Data Browser</display-name>
    	
+	<!--
+	Selects how the database browser finds SID files.
+	
+	show_info - Uses the jsoc show_info program to get the
+		SID file metadata and locations.
+
+	filesystem - Will scan a folder tree for SID files and
+		keep an interal record of what files are available.
+		Useful for testing or development on systems without
+		access to the jsoc database through show_info.
+	-->
 	<context-param>
 		<param-name>index-type</param-name>
-		<param-value>filesystem</param-value>
+		<param-value>show_info</param-value>
 	</context-param>
 
+	<!--
+	For show_info index type, this is the path of the
+	show_info executable.
+	-->
 	<context-param>
 		<param-name>show_info-executable</param-name>
-		<param-value>/home/jsoc/cvs/JSOC/bin/linux_x86_64/show_info</param-value>
+		<param-value>/home/jsoc/development/development-sid-browser/bin/linux_avx2/show_info</param-value>
+	</context-param>
+
+	<!--
+	For show_info index type, this is an additonal parameter
+	to pass to show_info whenever it is launched.
+	-->
+	<context-param>
+		<param-name>show_info-options</param-name>
+		<param-value>JSOC_DBUSER=apache</param-value>
 	</context-param>
 	
+	<!--
+	For filesystem index type, this is the top level root
+	directory to search for SID files in.
+	-->
    	<context-param>
    		<param-name>root-data-directory</param-name>
    		<param-value>/usr/share/tomcat/webapps/database-browser/WEB-INF/resources/tempDataDir/</param-value>
    	</context-param>
 	
+	<!--
+	For filesystem index type, this is a directory where
+	temporary metadata files can be stored about what SID
+	files are available.
+	-->
 	<context-param>
 		<param-name>index-directory</param-name>
 		<param-value>/usr/share/tomcat/webapps/database-browser/WEB-INF/resources/index</param-value>
 	</context-param>
 
+	<!--
+	For filesystem index type, this is a number of milliseconds
+	between each scan of the root data directory for changes.
+	-->
 	<context-param>
 		<param-name>update-interval</param-name>
 		<param-value>600000</param-value>
 	</context-param>
 	
+	<!--
+	For this is the folder where log files can be stored to
+	monitor indexing activity.
+	-->
 	<context-param>
 		<param-name>index-log-directory</param-name>
 		<param-value>/usr/share/tomcat/webapps/database-browser/WEB-INF/resources/log/</param-value>
 	</context-param>
 	
+	<!--
+	This is the folder where a local copy of the GOES event
+	catalog is stored.
+	-->
 	<context-param>
 		<param-name>goes-archive-directory</param-name>
 		<param-value>/home/sid/src/web/goes-events/</param-value>
@@ -52,19 +97,21 @@
    	<servlet-name>plot-sid</servlet-name>
    	<servlet-class>edu.stanford.sid.PlotSid</servlet-class>
    		
-	<init-param>
-		<param-name>gnuplot-binary</param-name>
-		<param-value>/web/solar-center/tomcat/database-browser/WEB-INF/resources/gnuplot</param-value>
-      </init-param>
-      <init-param>
-      	<param-name>gnuplot-configuration</param-name>
-      	<param-value>/web/solar-center/tomcat/database-browser/WEB-INF/resources/plot3.7.2</param-value>
-      </init-param>
-      
+	  <!--
+	  For retrieving files, this is the location on the
+	  local filesystem where tomcat can write copies of
+	  the SID files when a user wants to download them.
+	  -->
       <init-param>
         <param-name>public-directory</param-name>
         <param-value>/web/solar-center/tomcat/database-browser/public</param-value>
       </init-param>
+	  
+	  <!--
+	  For retrieving files, this is the web visible path
+	  to the same folder as public-directory, so that links
+	  can be created to the copied files.
+	  -->
       <init-param>
         <param-name>public-directory-visible</param-name>
         <param-value>public</param-value>
