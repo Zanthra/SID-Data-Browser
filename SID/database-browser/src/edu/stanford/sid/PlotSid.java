@@ -16,6 +16,7 @@ import java.text.DateFormat;
 import java.util.Calendar;
 import java.util.Timer;
 import java.util.Collection;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
@@ -42,12 +43,16 @@ extends HttpServlet
 	
 	//These represent the format of the time in the Query string, as well as the time in the data file.
 	private static final String QUERY_DATE_FORMAT_STRING = "yyyy-MM-dd'T'HH.mm.ss";
-    
+
+	//Time in millseconds to wait before deleting the files copied for retrieval.
+    private static final int FILE_DELETION_TIME = 15 * 60 * 1000;
+
     //This is the filesystem's local directory, and the visible address of the public directory.
 	private File publicDirectory;
 	private String publicDirectoryVisible;
 	
 	private Timer fileDeletionTimer;
+	private ConcurrentHashMap<File, TimerTask> timerTaskMap;
     
     private static DataFileIndex index;
     
@@ -61,6 +66,7 @@ extends HttpServlet
     	publicDirectoryVisible = this.getInitParameter("public-directory-visible");
         
         fileDeletionTimer = new java.util.Timer();
+		timerTaskMap = new ConcurrentHashMap<File, TimerTask>();
         
         index = DataFileIndex.getInstance(this.getServletContext());
     }
@@ -202,9 +208,16 @@ extends HttpServlet
     			
     			for(DataFile dataFile : files.getFiles())
     			{
-    				out.println(makeLink(copyDataFile(dataFile), dataFile));
+					String filename = copyDataFile(dataFile);
+					if(! "".equals(filename))
+					{
+    					out.println(makeLink(filename, dataFile));
+					}
     			}
     			
+				//Inform the user that the files will be deleted.
+				//Actual deletion time is 15 minutes, which means
+				//they will be available for at least those 5 minutes.
     			out.println("These files will remain avaliable for 5 minutes.");
     		}else if(request.getServletPath().equals("/plot"))
     		{
@@ -310,47 +323,123 @@ extends HttpServlet
 	private String copyDataFile(DataFile dataFile)
 	throws IOException
 	{
-		File newFile = new File(publicDirectory.getPath() + "/"
-				+ String.format("%s_%s_%s_%s.txt", 
+		class FileDeletionTask
+		extends TimerTask
+		{
+			private File f;
+			private boolean retry = false;
+			
+			public FileDeletionTask(File f)
+			{
+				this.f = f;
+			}
+			
+			public void run()
+			{
+
+				//Atomically deletes the task from the map
+				//and deletes the file if no other thread has
+				//scheduled a new deletion task for this file.
+				timerTaskMap.compute(f, (key, current) -> {
+    				if (current != this) {
+	        			return current;
+    				}	
+					try
+					{
+   						if(key.delete())
+						{
+							return null;
+						}else
+						{
+							if(!key.exists())
+							{
+								return null;
+							}
+
+							//If the file wasn't deleted the first time, wait and try once again.
+							if(!retry)
+							{
+								FileDeletionTask newTask = new FileDeletionTask(key);
+								newTask.retry = true;
+								fileDeletionTimer.schedule(newTask, FILE_DELETION_TIME);
+								return newTask;
+							}else
+							{
+								throw new Exception("Failed to delete file after retry: " + key.getPath());
+							}
+						}
+					}catch(Exception e)
+					{
+						e.printStackTrace();
+						return null;
+					}
+				});
+			}
+		}
+
+		String filename = String.format("%s_%s_%s_%s.txt", 
 						dataFile.getSite(), 
 						dataFile.getMonitor(), 
 						dataFile.getStation(), 
-						CalendarUtil.getSimpleDateFormat(QUERY_DATE_FORMAT_STRING).format(dataFile.getStartTime().getTime())));
-		
+						CalendarUtil.getSimpleDateFormat(QUERY_DATE_FORMAT_STRING).format(dataFile.getStartTime().getTime()));
+
+		File newFile = new File(publicDirectory.getPath() + "/" + filename);
+
+		//Cancel any outstanding deletion task for this file
+		TimerTask fileDeletionTimerTask = timerTaskMap.remove(newFile);
+		if(fileDeletionTimerTask != null)
+		{
+			fileDeletionTimerTask.cancel();
+		}
+
 		if(newFile.createNewFile())
 		{
-			newFile.deleteOnExit();
-			
 			try(FileInputStream in = new FileInputStream(dataFile.getFile());
 				FileOutputStream out = new FileOutputStream(newFile))
 			{
 				streamCopy(in, out);
-				
-				class FileDeletionTask
-				extends TimerTask
-				{
-					private File f;
-					public FileDeletionTask(File f)
-					{
-						this.f = f;
-					}
-					
-					public void run()
-					{
-						f.delete();
-					}
-				}
-				
-				fileDeletionTimer.schedule(new FileDeletionTask(newFile), 15 * 60 * 1000);
-				return newFile.getName();
+			}catch(Exception e)
+			{
+				e.printStackTrace();
+				newFile.delete();
+
+				return "";
 			}
 		}
-		
+
+		if(newFile.exists())
+		{
+			//Create and schedule a timer to delete the file.
+			fileDeletionTimerTask = new FileDeletionTask(newFile);
+			fileDeletionTimer.schedule(fileDeletionTimerTask, FILE_DELETION_TIME);
+			
+			fileDeletionTimerTask = timerTaskMap.put(newFile, fileDeletionTimerTask);
+
+			//The hashmap "put" method returns the previous value if there was one,
+			//if a new TimerTask was added by another thread, cancel it.
+			if(fileDeletionTimerTask != null)
+			{
+				fileDeletionTimerTask.cancel();
+			}
+
+			return newFile.getName();
+		}
+
 		return "";
 	}
 	
 	private String makeLink(String name, DataFile file)
 	{
 		return String.format("<A href=\"%s/%s\">%s %s</A><br>%n", publicDirectoryVisible, name, getKey(file), CalendarUtil.getSimpleDateFormat(QUERY_DATE_FORMAT_STRING).format(file.getStartTime().getTime()));
+	}
+
+	@Override
+	public void destroy()
+	{
+	    fileDeletionTimer.cancel();
+		for(File f : timerTaskMap.keySet())
+		{
+			f.delete();
+		}
 	}
 }
