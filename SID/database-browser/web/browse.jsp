@@ -283,17 +283,17 @@ if(request.getParameter("goesFlareStrength") != null)
 		if(monitors == null || monitors.size() == 0)
 		{
 			startTime = CalendarUtil.getDateResolution(CalendarUtil.getCalendar());
+			startTime.add(Calendar.MINUTE, minutes);
 
 			for(int i = 0;i < 7;i++)
 			{			
+				startTime.add(Calendar.MINUTE, -minutes);
 				endTime = CalendarUtil.duplicate(startTime);
 				endTime.add(Calendar.MINUTE, minutes);
 
 				list = index.getFilesFromTimeRange(startTime, endTime);
 				if(list.getFiles().size() > 0)
 					break;
-				else
-					startTime.add(Calendar.MINUTE, -minutes);
 			}
 		}
 		else
