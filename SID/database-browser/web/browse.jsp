@@ -274,22 +274,56 @@ if(request.getParameter("goesFlareStrength") != null)
 	}catch(Exception e){}
 }
 %><%
-	if(startTime == null)
-{
-	java.util.Collection<Calendar> c = index.getDaysWithData(monitors);
-	if(c.size() == 0)
-		startTime = CalendarUtil.getDateResolution(CalendarUtil.getCalendar());
-	else if(c instanceof java.util.TreeSet)
-		startTime = ((java.util.TreeSet<Calendar>)c).last();
-	else
-		for(Calendar cal : c)
-	startTime = cal;
-}
+	//Set up the information needed to create the page.
+	Calendar endTime = null;
+	DataFileList list = null;
 
-//Set up the information needed to create the page.
-Calendar endTime = CalendarUtil.duplicate(startTime);
-endTime.add(Calendar.MINUTE, minutes);
-DataFileList list = index.getFilesFromTimeRange(startTime, endTime);
+	if(startTime == null)
+	{
+		if(monitors == null || monitors.size() == 0)
+		{
+			startTime = CalendarUtil.getDateResolution(CalendarUtil.getCalendar());
+
+			for(int i = 0;i < 7;i++)
+			{			
+				endTime = CalendarUtil.duplicate(startTime);
+				endTime.add(Calendar.MINUTE, minutes);
+
+				list = index.getFilesFromTimeRange(startTime, endTime);
+				if(list.getFiles().size() > 0)
+					break;
+				else
+					startTime.add(Calendar.MINUTE, -minutes);
+			}
+		}
+		else
+		{
+			java.util.Collection<Calendar> c = index.getDaysWithData(monitors);
+			if(c.size() == 0)
+			{
+				startTime = CalendarUtil.getDateResolution(CalendarUtil.getCalendar());
+			}
+			else if(c instanceof java.util.TreeSet)
+			{
+				startTime = ((java.util.TreeSet<Calendar>)c).last();
+			}
+			else
+			{
+				for(Calendar cal : c)
+				{
+					startTime = cal;
+				}
+			}
+			endTime = CalendarUtil.duplicate(startTime);
+			endTime.add(Calendar.MINUTE, minutes);
+			list = index.getFilesFromTimeRange(startTime, endTime);
+		}
+	}else
+	{	
+		endTime = CalendarUtil.duplicate(startTime);
+		endTime.add(Calendar.MINUTE, minutes);
+		list = index.getFilesFromTimeRange(startTime, endTime);
+	}
 
 ArrayList<MonitorInfo> newMonitorInfo = new ArrayList<MonitorInfo>();
 
