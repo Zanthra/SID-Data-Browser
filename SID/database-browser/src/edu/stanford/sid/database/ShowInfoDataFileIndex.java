@@ -296,7 +296,7 @@ extends DataFileIndex
         		final Process siteProcess = Runtime.getRuntime().exec(siteParameters);
     			setTimeout(siteProcess, DEFAULT_SHOW_INFO_TIMEOUT);
 
-				String[] stationParameters = {showInfoExecutable, additionalShowInfoParameter, "-a", DATA_SERIES_ID + "[? recnum in (select distinct on (X.MonitorID, X.Site, X.StationID) recnum from " + DATA_SERIES_ID + " X) ?]"};
+				String[] stationParameters = {showInfoExecutable, additionalShowInfoParameter, "-a", DATA_SERIES_ID + "[? recnum in (select distinct on (X.MonitorID, X.Site, X.StationID) X.recnum from " + DATA_SERIES_ID + " X) ?]"};
 				
 				final Process stationProcess = Runtime.getRuntime().exec(stationParameters);
 				setTimeout(stationProcess, DEFAULT_SHOW_INFO_TIMEOUT);
@@ -396,7 +396,7 @@ extends DataFileIndex
 	{
 		java.util.TreeSet<Calendar> daysWithData = new java.util.TreeSet<Calendar>();
 		
-		String[] calendarParameters = {showInfoExecutable, additionalShowInfoParameter, "-a", DATA_SERIES_ID + "[? recnum in (select distinct on (X.UTC_StartTime,X.UTC_EndTime) recnum from " + DATA_SERIES_ID + " X " + generateMonitorFilter(monitors, true) + ") ?]"};
+		String[] calendarParameters = {showInfoExecutable, additionalShowInfoParameter, "-a", DATA_SERIES_ID + "[? recnum in (select distinct on (X.UTC_StartTime, X.UTC_EndTime) X.recnum from " + DATA_SERIES_ID + " X " + generateMonitorFilter(monitors, true) + ") ?]"};
 		
 		DateFormat showInfoFormat = CalendarUtil.getSimpleDateFormat(SHOW_INFO_DATE_STRING);
 		
