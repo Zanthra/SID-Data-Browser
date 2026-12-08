@@ -15,14 +15,19 @@
    	
 	<context-param>
 		<param-name>index-type</param-name>
-		<param-value>filesystem</param-value>
+		<param-value>show_info</param-value>
 	</context-param>
 
 	<context-param>
 		<param-name>show_info-executable</param-name>
-		<param-value>/home/jsoc/cvs/JSOC/bin/linux_x86_64/show_info</param-value>
+		<param-value>/home/jsoc/development/development-sid-browser/bin/linux_avx2/show_info</param-value>
 	</context-param>
-	
+
+	<context-param>
+            <param-name>show_info-options</param-name>
+            <param-value>JSOC_DBUSER=apache</param-value>
+        </context-param>
+
    	<context-param>
    		<param-name>root-data-directory</param-name>
    		<param-value>/usr/share/tomcat/webapps/database-browser/WEB-INF/resources/tempDataDir/</param-value>
@@ -54,20 +59,24 @@
    		
 	<init-param>
 		<param-name>gnuplot-binary</param-name>
-		<param-value>/web/solar-center/tomcat/database-browser/WEB-INF/resources/gnuplot</param-value>
+		<param-value>/usr/share/tomcat/webapps/database-browser/WEB-INF/resources/gnuplot</param-value>
       </init-param>
       <init-param>
       	<param-name>gnuplot-configuration</param-name>
-      	<param-value>/web/solar-center/tomcat/database-browser/WEB-INF/resources/plot3.7.2</param-value>
+      	<param-value>/usr/share/tomcat/webapps/database-browser/WEB-INF/resources/plot3.7.2</param-value>
       </init-param>
       
       <init-param>
         <param-name>public-directory</param-name>
-        <param-value>/web/solar-center/tomcat/database-browser/public</param-value>
+        <param-value>/var/lib/tomcat/webapps/database-browser/public/</param-value>
       </init-param>
       <init-param>
         <param-name>public-directory-visible</param-name>
         <param-value>public</param-value>
+      </init-param>
+      <init-param>
+        <param-name>listings</param-name>
+        <param-value>true</param-value>
       </init-param>
    </servlet>
    	
